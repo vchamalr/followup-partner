@@ -34,3 +34,12 @@ deno test supabase/functions/followup/
 - Reads at most 200 tasks from the section.
 - It cannot see WhatsApp, so it asks you whether someone replied.
 - A push notification can be swiped away. Upgrade path: WhatsApp Business Calling for a real ring.
+
+## Apple Reminders list (reminders-sync/)
+
+A Reminders list called **Follow-ups** mirrors this Todoist section, both ways, every 5 minutes (owner, 30 Nov 2026). Todoist is the main copy: titles and due dates flow to Reminders; ticking a reminder closes the Todoist task; a reminder added to the list (Siri, iPhone, Watch) becomes a task here, so the check-in call asks about it. Nothing in Todoist is ever deleted, and one run never closes more than 10 tasks.
+
+- `reminders-sync/sync.swift` the whole thing; it reads `TODOIST_TOKEN`, `PROJECT_ID` and `SECTION_ID` from this folder's `.env`
+- `reminders-sync/install.sh` builds it into `~/Library/Application Support/CW Follow-ups Sync/` and starts the launch agent `com.ceylonwedding.followups-sync`; rerun it after any change (the Mac then asks once more for Reminders access, since the build changes)
+- Check the rules: `"~/Library/Application Support/CW Follow-ups Sync/cw-followups-sync" --self-test`; see what a run would do: `--dry-run`; the log is `sync.log` beside it
+- Stop it: `launchctl bootout gui/$(id -u)/com.ceylonwedding.followups-sync`
