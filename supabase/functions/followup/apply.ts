@@ -86,15 +86,31 @@ export function apply(
       // Keep the context lines, bump the chase count, swap in the new draft.
       const kept = task.description
         .split("\n")
-        .filter((l) => !l.startsWith("[Send on WhatsApp]"))
+        .filter((l) => !l.startsWith("[Send on WhatsApp]") && !l.startsWith("Draft: "))
         .map((l) =>
           it.draft ? l.replace(/Chases: (\d+)/, (_, n) => `Chases: ${+n + 1}`) : l
         );
-      if (it.draft) kept.push(waLine(it.draft));
+      // An Instagram chase (the CRM's, with an Open the DM link) gets the text above that link; the rest a WhatsApp link.
+      const dm = kept.findIndex((l) => l.startsWith("[Open the DM]"));
+      if (it.draft && dm >= 0) kept.splice(dm, 0, `Draft: ${it.draft}`);
+      else if (it.draft) kept.push(waLine(it.draft));
       ops.push({ op: "update", id: task.id, due_date: due, description: kept.join("\n") });
     } else {
       skipped.push(it);
     }
   }
   return { ops, skipped };
+}
+
+// The items said on the call, or null when Vapi reported no result at all.
+// Vapi sometimes hands the result over as a JSON string instead of an object: parse it rather than lose the call.
+export function itemsOf(structuredOutputs: unknown): Item[] | null {
+  const results = (Object.values(structuredOutputs ?? {}) as { result?: unknown }[]).map((o) => {
+    try {
+      return (typeof o.result === "string" ? JSON.parse(o.result) : o.result) as { items?: Item[] } | undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  return results.some((r) => Array.isArray(r?.items)) ? results.flatMap((r) => r?.items ?? []) : null;
 }

@@ -18,8 +18,9 @@ A voice check-in twice a day about who you are waiting on. Chases live in Todois
 - **Call times:** Supabase → Integrations → Cron. Times are UTC (Sri Lanka = UTC+5:30). Jobs: `followup-am`, `followup-am-retry`, `followup-pm`, `followup-pm-retry`.
 - **Pause:** disable those four cron jobs.
 - **Send a test push:** run `select private.followup_push('slot=pm');` in the Supabase SQL editor.
+- **Deploy the function:** the Supabase MCP `deploy_edge_function` (project `acnkxzqquggxkntogcut`, `verify_jwt` false, files `index.ts` + `apply.ts`); the `supabase` CLI gets killed on this Mac.
 - **Project labels:** say the project when adding a chase ("for Ceylon Wedding") and the task gets that Todoist label. The list is `LABELS` in `apply.ts`; after changing it, redeploy the function and update the `project` enum on the Vapi structured output.
-- **What it says:** edit `PROMPT` in `setup.ts`, delete the old assistant in Vapi, run setup again, update `VAPI_ASSISTANT_ID` in Supabase secrets.
+- **What it says or saves:** edit `PROMPT` (the call) or `OUTPUT` (what gets saved) in `setup.ts`, then run `deno run --allow-net --allow-env --allow-read --allow-write --env-file=.env setup.ts`: it updates the live assistant in place. First try a change on a past call: add `--test <callId>` (a throwaway copy runs on that call; nothing live or in Todoist changes).
 - **Rotate a key:** change it in `.env` and in Supabase secrets. `CRON_KEY` also lives inside `private.followup_push` (re-run `supabase/cron.sql` with the new key).
 
 ## Test

@@ -3,7 +3,7 @@
 //   GET  /start   (call page)     -> assistant id + today's chase list
 //   POST /done    (Vapi webhook)  -> apply what was said to Todoist
 import { timingSafeEqual } from "node:crypto";
-import { apply, dueWords, type Item, longDate, type Op, type Task, todayLine } from "./apply.ts";
+import { apply, dueWords, type Item, itemsOf, longDate, type Op, type Task, todayLine } from "./apply.ts";
 
 // Secrets may be set one by one, or as a single secret (any name) holding the whole .env text.
 const blob = Object.values(Deno.env.toObject()).find((v) => /^APP_KEY=/m.test(v)) ?? "";
@@ -100,12 +100,6 @@ async function run(op: Op) {
     project_id: env("PROJECT_ID"),
     section_id: env("SECTION_ID"),
   });
-}
-
-// The items said on the call, or null when Vapi reported no result at all.
-function itemsOf(structuredOutputs: unknown): Item[] | null {
-  const outputs = Object.values(structuredOutputs ?? {}) as { result?: { items?: Item[] } }[];
-  return outputs.some((o) => Array.isArray(o.result?.items)) ? outputs.flatMap((o) => o.result?.items ?? []) : null;
 }
 
 async function save(items: Item[]) {

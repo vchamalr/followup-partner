@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { apply, dueWords, todayLine } from "./apply.ts";
+import { apply, dueWords, itemsOf, todayLine } from "./apply.ts";
 
 const today = "2026-11-18";
 const tasks = [{ id: "1", description: "Flower quote\nAsked: 2026-11-16 · Chases: 1\n[Send on WhatsApp](https://wa.me/?text=old)" }];
@@ -51,4 +51,19 @@ Deno.test("dates reach the call in words, weekday included", () => {
   assert.ok(todayLine(day).startsWith("Tuesday 1 December 2026 (2026-12-01). Coming days: Wednesday 2 December (2026-12-02)"));
   assert.ok(todayLine(day).endsWith("Tuesday 8 December (2026-12-08)"));
   assert.equal(todayLine("2026-12-29").split(", ").at(-1), "Tuesday 5 January (2027-01-05)");
+});
+
+Deno.test("an Instagram chase gets its draft as text above the DM link, replacing the old one", () => {
+  const dmTask = [{ id: "7", description: "Asked: 2026-11-19 · Chases: 0\nBot answered.\nDraft: old text\n[Open the DM](https://instagram.com/x)" }];
+  const { ops } = apply([{ action: "reschedule", task_id: "7", date: "2026-12-03", draft: "Hi, any news?" }], dmTask, "2026-12-01");
+  assert.equal((ops[0] as { description: string }).description,
+    "Asked: 2026-11-19 · Chases: 1\nBot answered.\nDraft: Hi, any news?\n[Open the DM](https://instagram.com/x)");
+});
+
+Deno.test("results Vapi sends as a JSON string are read, not lost", () => {
+  const items = [{ action: "complete", task_id: "1" }];
+  assert.deepEqual(itemsOf({ a: { result: JSON.stringify({ items }) } }), items);
+  assert.deepEqual(itemsOf({ a: { result: { items } } }), items);
+  assert.equal(itemsOf({ a: { result: "not json" } }), null);
+  assert.equal(itemsOf({}), null);
 });
