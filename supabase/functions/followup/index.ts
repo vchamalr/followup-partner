@@ -32,7 +32,8 @@ async function todoist(path: string, body?: unknown) {
   return r.status === 204 ? null : r.json();
 }
 
-type TodoistTask = { id: string; content: string; description: string; due: { date: string } | null };
+type TodoistTask = { id: string; content: string; description: string; labels: string[]; due: { date: string } | null };
+const isCrm = (t: TodoistTask) => t.labels?.includes("crm") ?? false;
 
 // ponytail: first 200 tasks only; follow next_cursor if the section ever grows past that.
 async function sectionTasks(): Promise<TodoistTask[]> {
@@ -71,10 +72,10 @@ async function start() {
   const notes = (t: TodoistTask) =>
     t.description.split("\n").filter((l) => !l.startsWith("[Send on WhatsApp]")).join(" ")
       .replace(/Asked: (\d{4}-\d{2}-\d{2})/, (_, d) => `Asked: ${longDate(d)}`);
-  const tasks = due.map((t) => `id=${t.id} | ${t.content} | ${dueWords(t.due?.date, day)} | ${notes(t)}`)
+  const tasks = due.map((t) => `id=${t.id} | ${t.content} | ${dueWords(t.due?.date, day)}${isCrm(t) ? " | CRM" : ""} | ${notes(t)}`)
     .join("\n") || "(nothing due)";
   // Not due yet, but the caller may mention one ("move Kasun to Friday").
-  const upcoming = all.filter((t) => !isDue(t, day)).map((t) => `id=${t.id} | ${t.content} | ${dueWords(t.due?.date, day)}`)
+  const upcoming = all.filter((t) => !isDue(t, day)).map((t) => `id=${t.id} | ${t.content} | ${dueWords(t.due?.date, day)}${isCrm(t) ? " | CRM" : ""}`)
     .join("\n") || "(none)";
   return json({
     publicKey: env("VAPI_PUBLIC_KEY"),
@@ -91,7 +92,7 @@ async function start() {
 
 async function run(op: Op) {
   if (op.op === "close") return todoist(`/tasks/${op.id}/close`, {});
-  if (op.op === "update") return todoist(`/tasks/${op.id}`, { due_date: op.due_date, description: op.description });
+  if (op.op === "update") return todoist(`/tasks/${op.id}`, { description: op.description, ...(op.due_date ? { due_date: op.due_date } : {}) });
   return todoist("/tasks", {
     content: op.content,
     description: op.description,
@@ -110,7 +111,7 @@ async function save(items: Item[]) {
       it.task_id = all.find((t) => t.content.toLowerCase().includes(it.person!.toLowerCase()))?.id;
     }
   }
-  const tasks: Task[] = all.map((t) => ({ id: t.id, description: t.description }));
+  const tasks: Task[] = all.map((t) => ({ id: t.id, description: t.description, crm: isCrm(t) }));
   const { ops, skipped } = apply(items, tasks, today());
   for (const op of ops) await run(op);
   if (skipped.length) console.warn("skipped", JSON.stringify(skipped));

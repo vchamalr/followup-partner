@@ -67,3 +67,10 @@ Deno.test("results Vapi sends as a JSON string are read, not lost", () => {
   assert.equal(itemsOf({ a: { result: "not json" } }), null);
   assert.equal(itemsOf({}), null);
 });
+
+Deno.test("a CRM chase gets its draft but keeps its date: the CRM sets it", () => {
+  const crmTask = [{ id: "8", description: "Asked: 2026-11-19 · Chases: 0\n[Open the DM](https://instagram.com/x)", crm: true }];
+  const { ops } = apply([{ action: "reschedule", task_id: "8", date: "2026-12-03", draft: "Hi, any news?" }], crmTask, "2026-12-01");
+  assert.deepEqual(ops, [{ op: "update", id: "8",
+    description: "Asked: 2026-11-19 · Chases: 1\nDraft: Hi, any news?\n[Open the DM](https://instagram.com/x)" }]);
+});

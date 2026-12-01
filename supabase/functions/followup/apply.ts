@@ -16,11 +16,11 @@ export const LABELS = [
   "montar", "ever-after", "open-check", "pet-charity", "followup-partner",
 ];
 
-export type Task = { id: string; description: string };
+export type Task = { id: string; description: string; crm?: boolean }; // crm: a CRM promise, whose date the CRM sets
 
 export type Op =
   | { op: "close"; id: string }
-  | { op: "update"; id: string; due_date: string; description: string }
+  | { op: "update"; id: string; due_date?: string; description: string }
   | { op: "create"; content: string; due_date: string; description: string; labels?: string[] };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -94,7 +94,8 @@ export function apply(
       const dm = kept.findIndex((l) => l.startsWith("[Open the DM]"));
       if (it.draft && dm >= 0) kept.splice(dm, 0, `Draft: ${it.draft}`);
       else if (it.draft) kept.push(waLine(it.draft));
-      ops.push({ op: "update", id: task.id, due_date: due, description: kept.join("\n") });
+      // A CRM chase keeps its date: the CRM moves it when the owner logs the message (owner's rule, 1 Dec).
+      ops.push({ op: "update", id: task.id, ...(task.crm ? {} : { due_date: due }), description: kept.join("\n") });
     } else {
       skipped.push(it);
     }

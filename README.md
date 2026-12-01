@@ -2,6 +2,8 @@
 
 A voice check-in twice a day about who you are waiting on. Chases live in Todoist (**Other Projects → Follow-ups**), the call runs on Vapi in the browser, and each chase gets a tap-to-send WhatsApp draft.
 
+A task labelled `crm` belongs to the Ceylon Wedding CRM, which sets its date: the call adds a draft to it but never moves it.
+
 ## Parts
 
 - `supabase/functions/followup/` — one Edge Function on Supabase project `acnkxzqquggxkntogcut`

@@ -32,6 +32,7 @@ For each due item, say the person and the thing in a few words, then ask "Did th
 - Replied / sorted: mark it complete.
 - Not yet: say you will draft a chase message, and ask when to check again (default: two days).
 - They want to stop chasing it: mark it complete.
+Items marked CRM are Ceylon Wedding vendors: the CRM sets their next date when the caller logs the message there. For those, never ask when to check again: say the draft will be in Todoist. If one is sorted, remind them to log it in the CRM. If they ask to move one, tell them to move it in the CRM.
 "Drop them a message", "drop a line", "ping them" and "resend" all mean they will message: that is Not yet, never complete. If you are not sure which they mean, ask "Close it, or message them?"
 After the list, ask once: "Anything new you are waiting on from someone?" For each new one get: who, what, and when to chase. A call or meeting they have booked counts too: get who and the time, and note it. Never turn an item down. If they say which project it is for (SUWA, Ceylon Wedding, WhatsCal, Moments, Impact, Montar, Ever After, Open Check, Pet Charity, Follow-up Partner), note it; do not ask.
 Then read back a one-line summary ("2 chased, 1 done, 1 new"), tell them the drafts will be in Todoist in a minute, and say goodbye.
@@ -45,7 +46,7 @@ const OUTPUT = {
   type: "ai",
   description:
     "Every decision the caller made on the call, one item per person. Judge by the caller's words, even where the assistant said " +
-    "otherwise (the assistant may have closed or turned down something by mistake). The system prompt lists items as 'id=<id> | title | due | notes' and gives " +
+    "otherwise (the assistant may have closed or turned down something by mistake). The system prompt lists items as 'id=<id> | title | due | notes' ('| CRM' after the due on CRM items) and gives " +
     "today's date and the coming week with their dates: copy dates from there as YYYY-MM-DD, never work one out. Use those ids for task_id. " +
     "complete: only when the caller said it is sorted, they replied, or to stop chasing it. 'Drop them a message', 'drop the message', " +
     "'drop a line', 'resend' and 'ping them' mean the caller will message: that is reschedule, never complete. " +
