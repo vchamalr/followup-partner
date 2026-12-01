@@ -3,7 +3,7 @@
 //   GET  /start   (call page)     -> assistant id + today's chase list
 //   POST /done    (Vapi webhook)  -> apply what was said to Todoist
 import { timingSafeEqual } from "node:crypto";
-import { apply, type Item, type Op, type Task } from "./apply.ts";
+import { apply, dueWords, type Item, longDate, type Op, type Task, todayLine } from "./apply.ts";
 
 // Secrets may be set one by one, or as a single secret (any name) holding the whole .env text.
 const blob = Object.values(Deno.env.toObject()).find((v) => /^APP_KEY=/m.test(v)) ?? "";
@@ -68,18 +68,20 @@ async function start() {
   const day = today();
   const all = await sectionTasks();
   const due = all.filter((t) => isDue(t, day));
-  const tasks = due.map((t) =>
-    `id=${t.id} | ${t.content} | ${t.description.split("\n").filter((l) => !l.startsWith("[Send on WhatsApp]")).join(" ")}`
-  ).join("\n") || "(nothing due)";
+  const notes = (t: TodoistTask) =>
+    t.description.split("\n").filter((l) => !l.startsWith("[Send on WhatsApp]")).join(" ")
+      .replace(/Asked: (\d{4}-\d{2}-\d{2})/, (_, d) => `Asked: ${longDate(d)}`);
+  const tasks = due.map((t) => `id=${t.id} | ${t.content} | ${dueWords(t.due?.date, day)} | ${notes(t)}`)
+    .join("\n") || "(nothing due)";
   // Not due yet, but the caller may mention one ("move Kasun to Friday").
-  const upcoming = all.filter((t) => !isDue(t, day)).map((t) => `id=${t.id} | ${t.content} | due ${t.due!.date.slice(0, 10)}`)
+  const upcoming = all.filter((t) => !isDue(t, day)).map((t) => `id=${t.id} | ${t.content} | ${dueWords(t.due?.date, day)}`)
     .join("\n") || "(none)";
   return json({
     publicKey: env("VAPI_PUBLIC_KEY"),
     assistantId: env("VAPI_ASSISTANT_ID"),
     variableValues: {
-      // Weekday included: the model got the day of the week wrong from the date alone.
-      today: `${new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long" }).format(new Date())} ${day}`,
+      // Weekdays and the coming week spelled out: the model got them wrong from the date alone.
+      today: todayLine(day),
       greeting: due.length ? `${due.length} to chase. Ready?` : "Nothing due today. Anything new you are waiting on?",
       tasks,
       upcoming,

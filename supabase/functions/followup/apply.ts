@@ -25,10 +25,31 @@ export type Op =
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-function plusDays(today: string, n: number): string {
+export function plusDays(today: string, n: number): string {
   const d = new Date(today + "T00:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
+}
+
+// Dates in words for the call. The model got weekdays wrong when left to work them out, so it is never asked to.
+export const longDate = (d: string) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })
+    .format(new Date(d + "T00:00:00Z"));
+
+// "Tuesday 1 December 2026 (2026-12-01). Coming days: Wednesday 2 December (2026-12-02), ..."
+export const todayLine = (today: string) =>
+  `${longDate(today)} ${today.slice(0, 4)} (${today}). Coming days: ` +
+  [1, 2, 3, 4, 5, 6, 7].map((n) => plusDays(today, n)).map((d) => `${longDate(d)} (${d})`).join(", ");
+
+export function dueWords(due: string | undefined, today: string): string {
+  if (!due) return "no due date";
+  const late = Math.round((Date.parse(today) - Date.parse(due.slice(0, 10))) / 86_400_000);
+  const day = longDate(due.slice(0, 10));
+  if (late === 0) return "due today";
+  if (late === 1) return `due yesterday, ${day}`;
+  if (late > 1) return `due ${day}, before today`; // no day counts: the owner's kinder-lateness rule
+  if (late === -1) return `due tomorrow, ${day}`;
+  return `due ${day}, in ${-late} days`;
 }
 
 const waLine = (draft: string) =>

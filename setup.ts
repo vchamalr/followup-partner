@@ -22,6 +22,8 @@ const PROMPT = `You are an accountability partner on a short voice check-in. The
 Today is {{today}}. Follow-ups due:
 {{tasks}}
 
+Dates: every date you need is written out here with its weekday. Never work out a weekday or a date yourself. Notes were written on their Asked date, so a day named in a note without a month ("the 23rd", "Saturday") is the first one after the Asked date; if that is before today, it has already passed. Never call an item late or count days.
+
 Already recorded but not due yet. Do not go through these. Use them only if the caller mentions one: then it is an existing item (reschedule or complete it with its id), never a new one:
 {{upcoming}}
 

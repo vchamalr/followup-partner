@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { apply } from "./apply.ts";
+import { apply, dueWords, todayLine } from "./apply.ts";
 
 const today = "2026-11-18";
 const tasks = [{ id: "1", description: "Flower quote\nAsked: 2026-11-16 · Chases: 1\n[Send on WhatsApp](https://wa.me/?text=old)" }];
@@ -38,4 +38,17 @@ Deno.test("create carries a known project label and drops an unknown one", () =>
   const mk = (project: string) => apply([{ action: "create", person: "Kasun", what: "venue contract", project }], tasks, today).ops[0];
   assert.deepEqual((mk("ceylon-wedding") as { labels?: string[] }).labels, ["ceylon-wedding"]);
   assert.equal("labels" in mk("made-up"), false);
+});
+
+Deno.test("dates reach the call in words, weekday included", () => {
+  const day = "2026-12-01"; // a Tuesday
+  assert.equal(dueWords("2026-12-01", day), "due today");
+  assert.equal(dueWords("2026-11-30T09:00:00", day), "due yesterday, Monday 30 November");
+  assert.equal(dueWords("2026-11-19", day), "due Thursday 19 November, before today");
+  assert.equal(dueWords("2026-12-02", day), "due tomorrow, Wednesday 2 December");
+  assert.equal(dueWords("2026-12-04", day), "due Friday 4 December, in 3 days");
+  assert.equal(dueWords(undefined, day), "no due date");
+  assert.ok(todayLine(day).startsWith("Tuesday 1 December 2026 (2026-12-01). Coming days: Wednesday 2 December (2026-12-02)"));
+  assert.ok(todayLine(day).endsWith("Tuesday 8 December (2026-12-08)"));
+  assert.equal(todayLine("2026-12-29").split(", ").at(-1), "Tuesday 5 January (2027-01-05)");
 });
